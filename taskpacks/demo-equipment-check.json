@@ -5,7 +5,7 @@
   "description": "Fictional equipment evidence check for Pramaan-AI prototype. Replace with prescribed EY task pack when available.",
   "is_illustrative": true,
   "allowed_mime_types": {
-    "audio": ["audio/webm", "audio/wav", "audio/mpeg", "audio/mp4", "audio/ogg"],
+    "audio": ["audio/webm", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4", "audio/ogg"],
     "photo": ["image/jpeg", "image/png", "image/webp"],
     "pdf": ["application/pdf"]
   },

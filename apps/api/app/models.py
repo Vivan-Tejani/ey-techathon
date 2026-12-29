@@ -1,7 +1,7 @@
 """Pydantic models for the shared Pramaan-AI data and API contract."""
 
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 ExtractionStatus = Literal["readable", "unreadable", "needs_confirmation"]
 WorkflowStatus = Literal[
@@ -97,6 +97,16 @@ class ActionRequest(BaseModel):
     reason: str | None = None
     actor: str = "worker"
 
+    @model_validator(mode="after")
+    def _validate_action_fields(self) -> "ActionRequest":
+        if self.action != "submit_for_review" and not self.item_id:
+            raise ValueError(f"item_id is required for action '{self.action}'.")
+        if self.action == "confirm" and not self.candidate_id:
+            raise ValueError("candidate_id is required for action 'confirm'.")
+        if self.action == "correct" and self.value is None:
+            raise ValueError("value is required for action 'correct'.")
+        return self
+
 
 class SessionResponse(BaseModel):
     session_id: str
@@ -128,6 +138,8 @@ class DossierResponse(BaseModel):
     pack_version: str
     is_illustrative: bool = True
     handoff_status: HandoffStatus
+    created_at: str
+    updated_at: str
     summary: DossierSummary
     calculation_summary: CalculationSummary
     item_results: list[ItemResult]

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS artifacts (
     quality_reason TEXT,
     captured_at TEXT NOT NULL,
     client_request_id TEXT,
-    FOREIGN KEY (session_id) REFERENCES sessions(session_id)
+    FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_artifacts_idempotency
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS observations (
     is_confirmed INTEGER NOT NULL DEFAULT 0,
     confirmed_by TEXT,
     created_at TEXT NOT NULL,
-    FOREIGN KEY (session_id) REFERENCES sessions(session_id)
+    FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS item_results (
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS item_results (
     rule_result_json TEXT,
     escalation_reason TEXT,
     PRIMARY KEY (session_id, item_id),
-    FOREIGN KEY (session_id) REFERENCES sessions(session_id)
+    FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS audit_events (
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS audit_events (
     detail TEXT NOT NULL,
     metadata_json TEXT,
     timestamp TEXT NOT NULL,
-    FOREIGN KEY (session_id) REFERENCES sessions(session_id)
+    FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 );
 """
 
@@ -101,16 +101,21 @@ class Database:
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
         try:
             yield conn
             conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 
     def _init_schema(self) -> None:
         with self.connect() as conn:
+            conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(SCHEMA_SQL)
 
     def create_session(
@@ -195,7 +200,7 @@ class Database:
     def list_artifacts(self, session_id: str) -> list[ArtifactRecord]:
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM artifacts WHERE session_id = ? ORDER BY captured_at ASC",
+                "SELECT * FROM artifacts WHERE session_id = ? ORDER BY captured_at ASC, rowid ASC",
                 (session_id,),
             ).fetchall()
             return [self._row_to_artifact(r) for r in rows]
@@ -230,23 +235,24 @@ class Database:
             )
 
     def confirm_observation(
-        self, session_id: str, candidate_id: str, confirmed_by: str
+        self, session_id: str, item_id: str, candidate_id: str, confirmed_by: str
     ) -> bool:
+        """Mark a readable/needs_confirmation candidate as confirmed while preserving extraction_status."""
         with self.connect() as conn:
             cur = conn.execute(
                 """
                 UPDATE observations
-                SET is_confirmed = 1, confirmed_by = ?, extraction_status = 'readable'
-                WHERE session_id = ? AND id = ?
+                SET is_confirmed = 1, confirmed_by = ?
+                WHERE session_id = ? AND item_id = ? AND id = ? AND extraction_status != 'unreadable'
                 """,
-                (confirmed_by, session_id, candidate_id),
+                (confirmed_by, session_id, item_id, candidate_id),
             )
             return cur.rowcount > 0
 
     def list_observations(self, session_id: str) -> list[ObservationCandidate]:
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM observations WHERE session_id = ? ORDER BY created_at ASC",
+                "SELECT * FROM observations WHERE session_id = ? ORDER BY created_at ASC, rowid ASC",
                 (session_id,),
             ).fetchall()
             return [self._row_to_observation(r) for r in rows]
@@ -284,7 +290,8 @@ class Database:
     def list_item_results(self, session_id: str) -> list[ItemResult]:
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM item_results WHERE session_id = ?", (session_id,)
+                "SELECT * FROM item_results WHERE session_id = ? ORDER BY rowid ASC",
+                (session_id,),
             ).fetchall()
             return [self._row_to_item_result(r) for r in rows]
 
@@ -311,7 +318,7 @@ class Database:
     def list_audit_events(self, session_id: str) -> list[AuditEvent]:
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM audit_events WHERE session_id = ? ORDER BY timestamp ASC",
+                "SELECT * FROM audit_events WHERE session_id = ? ORDER BY timestamp ASC, rowid ASC",
                 (session_id,),
             ).fetchall()
             return [
