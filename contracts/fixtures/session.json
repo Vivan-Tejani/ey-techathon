@@ -1,0 +1,53 @@
+{
+  "session_id": "sess-demo-001",
+  "pack_id": "demo-equipment-check",
+  "pack_version": "1.0.0",
+  "handoff_status": "in_progress",
+  "created_at": "2026-12-29T00:00:00Z",
+  "updated_at": "2026-12-29T00:05:00Z",
+  "items": [
+    {
+      "item_id": "asset_identity",
+      "title": "Asset identity",
+      "status": "consistent",
+      "reason": "Asset label photo and job sheet both identify PUMP-042.",
+      "candidate_ids": ["obs-asset-01", "obs-asset-02"],
+      "next_action": "none",
+      "rule_result": {
+        "rule_id": "exact_id_match",
+        "passed": true,
+        "summary": "Normalized IDs match: PUMP042 == PUMP042"
+      },
+      "escalation_reason": null
+    },
+    {
+      "item_id": "gauge_reading",
+      "title": "Observed gauge reading",
+      "status": "conflict",
+      "reason": "Spoken reading (4 bar) disagrees with photo reading (6.5 bar).",
+      "candidate_ids": ["obs-01", "obs-02"],
+      "next_action": "confirm_or_retake_or_escalate",
+      "rule_result": {
+        "rule_id": "cross_source_numeric_agreement",
+        "passed": false,
+        "summary": "Difference of 2.5 bar exceeds tolerance of 0.2 bar."
+      },
+      "escalation_reason": null
+    },
+    {
+      "item_id": "visual_observation",
+      "title": "Visual observation",
+      "status": "pending",
+      "reason": "Missing required audio observation or manual note.",
+      "candidate_ids": [],
+      "next_action": "capture_required_evidence",
+      "rule_result": null,
+      "escalation_reason": null
+    }
+  ],
+  "calculation_summary": {
+    "rule_id": "open_required_items_count",
+    "open_items_count": 2,
+    "total_mandatory_items": 3
+  }
+}

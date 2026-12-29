@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.pytest_tmp/
+
+# Local runtime data & secrets
+docs/
+.env
+apps/api/.env
+apps/api/data/
+*.db
+*.sqlite3
+
+# Node
+node_modules/
+dist/

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "obs-01",
+    "item_id": "gauge_reading",
+    "source_id": "audio-01",
+    "modality": "audio",
+    "value": 4,
+    "unit": "bar",
+    "raw_excerpt": "Gauge pe four bar dikh raha hai.",
+    "extraction_status": "readable",
+    "source_locator": null,
+    "is_worker_correction": false,
+    "created_at": "2026-12-29T00:02:00Z"
+  },
+  {
+    "id": "obs-02",
+    "item_id": "gauge_reading",
+    "source_id": "photo-02",
+    "modality": "photo",
+    "value": 6.5,
+    "unit": "bar",
+    "raw_excerpt": "Analog dial needle at 6.5 bar",
+    "extraction_status": "readable",
+    "source_locator": null,
+    "is_worker_correction": false,
+    "created_at": "2026-12-29T00:03:00Z"
+  }
+]

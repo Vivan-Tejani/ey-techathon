@@ -1,0 +1,72 @@
+{
+  "pack_id": "demo-equipment-check",
+  "pack_version": "1.0.0",
+  "title": "Equipment Evidence Check (Illustrative Sample Pack)",
+  "description": "Fictional equipment evidence check for Pramaan-AI prototype. Replace with prescribed EY task pack when available.",
+  "is_illustrative": true,
+  "allowed_mime_types": {
+    "audio": ["audio/webm", "audio/wav", "audio/mpeg", "audio/mp4", "audio/ogg"],
+    "photo": ["image/jpeg", "image/png", "image/webp"],
+    "pdf": ["application/pdf"]
+  },
+  "items": [
+    {
+      "item_id": "asset_identity",
+      "title": "Asset identity",
+      "prompt": "Capture a clear photo of the asset label and upload the job sheet PDF.",
+      "mandatory": true,
+      "required_modalities": ["photo", "pdf"],
+      "optional_modalities": [],
+      "allow_manual_note": false,
+      "value_type": "string",
+      "supported_units": [],
+      "normalization": "alphanumeric_upper",
+      "rule_id": "exact_id_match",
+      "safe_actions": ["confirm", "correct", "escalate"]
+    },
+    {
+      "item_id": "gauge_reading",
+      "title": "Observed gauge reading",
+      "prompt": "Speak the gauge reading (e.g. 'Gauge pe four bar dikh raha hai') and take a clear photo of the gauge.",
+      "mandatory": true,
+      "required_modalities": ["audio", "photo"],
+      "optional_modalities": [],
+      "allow_manual_note": true,
+      "value_type": "number",
+      "supported_units": ["bar", "psi"],
+      "unit_conversions_to_base": {
+        "bar": 1.0,
+        "psi": 0.0689476
+      },
+      "base_unit": "bar",
+      "tolerance_in_base_unit": 0.2,
+      "rule_id": "cross_source_numeric_agreement",
+      "safe_actions": ["confirm", "correct", "escalate"]
+    },
+    {
+      "item_id": "visual_observation",
+      "title": "Visual observation",
+      "prompt": "Record a short spoken observation or enter a manual note about visible condition.",
+      "mandatory": true,
+      "required_modalities": [],
+      "required_any_of_modalities": ["audio", "note"],
+      "optional_modalities": ["photo"],
+      "allow_manual_note": true,
+      "value_type": "string",
+      "supported_units": [],
+      "rule_id": "observation_present",
+      "safe_actions": ["confirm", "correct", "escalate"]
+    }
+  ],
+  "calculation_rules": [
+    {
+      "rule_id": "open_required_items_count",
+      "description": "Counts how many mandatory checklist items are not yet in a consistent state.",
+      "is_illustrative": true
+    }
+  ],
+  "authority_boundary": {
+    "disclaimer": "Pramaan-AI guides capture, extraction, and evidence checks. A qualified reviewer owns any safety, medical, engineering, legal, or financial conclusion.",
+    "escalation_keywords": ["safe to operate", "is it safe", "safe hai kya", "chala sakte", "approve", "verdict", "certified"]
+  }
+}
